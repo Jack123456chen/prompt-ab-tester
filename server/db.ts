@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, desc } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import { InsertUser, users } from "../drizzle/schema";
 import { ENV } from './_core/env';
@@ -89,4 +89,75 @@ export async function getUserByOpenId(openId: string) {
   return result.length > 0 ? result[0] : undefined;
 }
 
-// TODO: add feature queries here as your schema grows.
+/**
+ * Get all test records for a user, ordered by creation time (newest first)
+ */
+export async function getUserTestRecords(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db
+    .select()
+    .from(testRecords)
+    .where(eq(testRecords.userId, userId))
+    .orderBy(desc(testRecords.createdAt));
+}
+
+/**
+ * Get a single test record by ID
+ */
+export async function getTestRecordById(id: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db.select().from(testRecords).where(eq(testRecords.id, id)).limit(1);
+  return result.length > 0 ? result[0] : undefined;
+}
+
+/**
+ * Create a new test record
+ */
+export async function createTestRecord(record: InsertTestRecord) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const result = await db.insert(testRecords).values(record);
+  return result;
+}
+
+/**
+ * Delete a test record
+ */
+export async function deleteTestRecord(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return db.delete(testRecords).where(eq(testRecords.id, id));
+}
+
+/**
+ * Get batch test job by ID
+ */
+export async function getBatchTestJobById(id: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db.select().from(batchTestJobs).where(eq(batchTestJobs.id, id)).limit(1);
+  return result.length > 0 ? result[0] : undefined;
+}
+
+/**
+ * Create a new batch test job
+ */
+export async function createBatchTestJob(job: InsertBatchTestJob) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const result = await db.insert(batchTestJobs).values(job);
+  return result;
+}
+
+/**
+ * Update batch test job status
+ */
+export async function updateBatchTestJob(id: number, updates: Partial<InsertBatchTestJob>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return db.update(batchTestJobs).set(updates).where(eq(batchTestJobs.id, id));
+}
+
+import { testRecords, InsertTestRecord, batchTestJobs, InsertBatchTestJob } from "../drizzle/schema";
